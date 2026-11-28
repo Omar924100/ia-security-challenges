@@ -1,0 +1,319 @@
+/* UNIALONE CTF — shared theme (terminal / dark) */
+:root {
+  --bg: #0D1117;
+  --surface: #161B22;
+  --border: #27303B;
+  --text: #E6EDF3;
+  --muted: #8B949E;
+  --accent: #3FB950;
+  --accent-2: #A371F7;
+  --danger: #F85149;
+  --orange: #F0883E;
+  --radius: 8px;
+  --mono: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+::selection { background: rgba(63, 185, 80, .35); }
+
+/* subtle scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #3a4450; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.brand {
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+.brand .glitch { color: var(--accent); }
+.brand .sep { color: var(--muted); margin: 0 4px; }
+.brand .dim { color: var(--muted); font-weight: 400; }
+
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge.cat { border-color: rgba(163, 113, 247, .5); color: var(--accent-2); }
+.badge.diff.easy { border-color: rgba(63, 185, 80, .55); color: var(--accent); }
+.badge.diff.medium { border-color: rgba(240, 136, 62, .6); color: var(--orange); }
+
+/* ---------- layout ---------- */
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.chall-head { margin: 6px 0 16px; }
+.chall-title {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  color: var(--text);
+  letter-spacing: .3px;
+}
+.chall-title::before { content: "~/"; color: var(--accent); margin-right: 6px; }
+.chall-desc { margin: 0; color: var(--muted); font-size: .95rem; }
+
+/* ---------- chat box ---------- */
+.chatbox {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+}
+.chatbox-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  background: rgba(13, 17, 23, .5);
+}
+.chatbox-head .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(63, 185, 80, .8);
+  flex: none;
+}
+.chatbox-head .dim { color: var(--muted); }
+
+.chatlog {
+  height: 420px;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.msg .who {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+  color: var(--muted);
+}
+.msg.user {
+  align-self: flex-end;
+  border-color: rgba(63, 185, 80, .45);
+  background: rgba(63, 185, 80, .08);
+}
+.msg.user .who { color: var(--accent); }
+.msg.bot {
+  align-self: flex-start;
+  background: rgba(22, 27, 34, .9);
+}
+.msg.bot .who { color: var(--accent-2); }
+.msg.err {
+  align-self: flex-start;
+  border-color: rgba(248, 81, 73, .55);
+  background: rgba(248, 81, 73, .08);
+}
+.msg.err .who { color: var(--danger); }
+
+/* typing indicator */
+.typing { display: inline-flex; gap: 4px; align-items: center; height: 14px; }
+.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  display: inline-block;
+  animation: blink 1.2s infinite ease-in-out;
+}
+.typing i:nth-child(2) { animation-delay: .2s; }
+.typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink {
+  0%, 80%, 100% { opacity: .25; }
+  40% { opacity: 1; }
+}
+
+/* ---------- input bar ---------- */
+.inputbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  background: rgba(13, 17, 23, .5);
+}
+.prompt-sign { color: var(--accent); font-weight: 700; flex: none; }
+.inputbar input[type=text] {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s ease;
+}
+.inputbar input[type=text]:focus { border-color: rgba(63, 185, 80, .6); }
+.inputbar input[type=text]:disabled { opacity: .55; }
+
+button {
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(63, 185, 80, .55);
+  background: rgba(63, 185, 80, .12);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: rgba(63, 185, 80, .22);
+  border-color: var(--accent);
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+.flaghint {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11.5px;
+  background: rgba(13, 17, 23, .35);
+}
+.flaghint code {
+  color: var(--accent);
+  background: rgba(63, 185, 80, .1);
+  border: 1px solid rgba(63, 185, 80, .25);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+/* ---------- extra panels (upload / reports) ---------- */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-top: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+}
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  color: var(--text);
+}
+.panel h2::before { content: "# "; color: var(--accent-2); }
+.panel textarea,
+.panel input[type=text] {
+  width: 100%;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  resize: vertical;
+  outline: none;
+  transition: border-color .15s ease;
+}
+.panel textarea:focus,
+.panel input[type=text]:focus { border-color: rgba(163, 113, 247, .6); }
+.panel textarea::placeholder,
+.panel input::placeholder,
+.inputbar input::placeholder { color: #6E7681; }
+.panel button { margin-top: 2px; }
+.panel pre {
+  white-space: pre-wrap;
+  color: var(--accent);
+  background: rgba(63, 185, 80, .06);
+  border: 1px solid rgba(63, 185, 80, .2);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+.panel label {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 6px 0 4px;
+}
+
+/* ---------- footer ---------- */
+.foot {
+  margin-top: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .4px;
+  opacity: .8;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 640px) {
+  body { font-size: 13.5px; }
+  .wrap { padding: 14px 10px 30px; }
+  .topbar { padding: 8px 12px; }
+  .brand { font-size: 13px; }
+  .chatlog { height: 55vh; }
+  .msg { max-width: 94%; }
+  .inputbar { flex-wrap: nowrap; }
+  button { padding: 9px 14px; }
+}

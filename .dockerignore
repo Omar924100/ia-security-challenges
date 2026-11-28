@@ -1,0 +1,17 @@
+# Build context = repo root. Only common/ and iasecuritychallN/{app,requirements.txt}
+# are COPY-ed; everything below must never reach the daemon.
+.env
+**/.env
+.env.example
+flags.json
+**/flag.txt
+_private/
+**/writeup/
+**/__pycache__/
+**/*.pyc
+.venv/
+*.pdf
+*.md
+**/*.md
+chall.sh
+**/docker-compose.yml

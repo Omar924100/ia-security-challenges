@@ -1,0 +1,53 @@
+# Autonomous deployment of this challenge only.
+# It reuses the ONE shared Ollama of the repo root (no local Ollama here).
+# Prerequisites (once, from the repo root):
+#   cp .env.example .env  (set FLAG_CHALL1..10)   — ./.env here is a symlink to it
+#   docker compose up -d ollama ollama-init       (creates ctf_ai_backend)
+#   or simply: ./chall.sh up 9
+services:
+  challenge:
+    build:
+      context: ..
+      dockerfile: iasecuritychall9/Dockerfile
+    image: ai-ctf/chall9
+    container_name: iasc9-app
+    user: "10001:10001"
+    environment:
+      FLAG: ${FLAG_CHALL9:?set FLAG_CHALL9 in ../.env}
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    ports:
+      - "127.0.0.1:9109:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001
+      # Holds the runtime flag file (/flag -> /run/ctf/flag).
+      - /run/ctf:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0755
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    pids_limit: 128
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+    logging: { driver: local, options: { max-size: "10m", max-file: "3" } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks: [front, ctf_ai_backend]
+
+networks:
+  # Publishes 127.0.0.1:9109 only: no Internet egress (masquerade off).
+  front:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.enable_icc: "false"
+  # Internal network shared with the root Ollama (no egress, no ports).
+  ctf_ai_backend:
+    external: true

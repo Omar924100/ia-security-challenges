@@ -1,0 +1,29 @@
+# --- secrets ---
+.env
+**/.env
+!.env.example
+flag.txt
+**/flag.txt
+flags.json
+# --- private material (writeups, solvers, flag map) ---
+_private/
+writeup.md
+**/writeup/
+WRITEUP.md
+SOLUTION.md
+# --- data / RAG stores ---
+*.db
+*.sqlite
+*.sqlite3
+chroma/
+**/chroma_data*/
+data/
+# --- model caches ---
+.cache/
+hf_home/
+models/
+*.gguf
+# --- python ---
+__pycache__/
+*.pyc
+.venv/

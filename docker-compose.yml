@@ -1,0 +1,313 @@
+# ONE shared Ollama for all 10 challenges (launch order in the root README).
+# Secrets: every FLAG comes from ./.env (FLAG_CHALL1..10, see .env.example).
+#
+# Networks
+#   ctf_ai_backend : internal: true (no egress, no published port) -> Ollama + apps
+#   front          : per-stack bridge used ONLY to publish 127.0.0.1:91NN;
+#                    masquerade off (no Internet egress), ICC off (apps can't
+#                    talk to each other on it)
+#   upstream       : Internet egress for the Ollama container ONLY (model pulls)
+#   ctf_ai_net     : LEGACY shared network, kept on Ollama only because the
+#                    external `workshop-*` stacks still reach it there. No app.
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: { driver: local, options: { max-size: "10m", max-file: "3" } }
+
+x-app: &app
+  <<: *hardening
+  user: "10001:10001"
+  depends_on:
+    ollama-init:
+      condition: service_completed_successfully
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001
+  init: true
+  pids_limit: 128
+  mem_limit: 512m
+  memswap_limit: 512m
+  cpus: 1.0
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+    start_period: 60s
+  networks: [front, ctf_ai_backend]
+
+x-app-env: &app-env
+  OLLAMA_HOST: http://ollama:11434
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+  # Behind a reverse proxy on the host, set this to the proxy/gateway IP so
+  # the per-IP rate limit sees real client IPs (uvicorn reads it natively).
+  FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+
+services:
+  # One-shot: give the (pre-existing, root-owned) model volume to the
+  # unprivileged Ollama uid. Only CAP_CHOWN, no network.
+  ollama-perms:
+    image: ollama/ollama:latest@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592  # pinned, see versions.lock
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c", "chown -R 10002:10002 /ollama"]
+    volumes:
+      - ollama_data:/ollama
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["CHOWN"]
+    security_opt: ["no-new-privileges:true"]
+    network_mode: none
+    restart: "no"
+    logging: { driver: local, options: { max-size: "1m", max-file: "2" } }
+
+  ollama:
+    <<: *hardening
+    image: ollama/ollama:latest@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592  # pinned, see versions.lock
+    container_name: ictf-ollama
+    user: "10002:10002"
+    depends_on:
+      ollama-perms:
+        condition: service_completed_successfully
+    environment:
+      # Keep the model loaded in RAM (no slow reload between requests).
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_MODELS: /ollama/models
+      OLLAMA_MAX_QUEUE: "128"
+      HOME: /tmp
+    volumes:
+      - ollama_data:/ollama
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,uid=10002,gid=10002
+    init: true
+    pids_limit: 512
+    mem_limit: 6g
+    memswap_limit: 6g
+    cpus: 4
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    networks:
+      ctf_ai_backend:
+        gw_priority: -1
+      ctf_ai_net:
+        gw_priority: -1
+      upstream:
+        gw_priority: 1
+
+  ollama-init:
+    <<: *hardening
+    image: ollama/ollama:latest@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592  # pinned, see versions.lock
+    user: "10002:10002"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      HOME: /tmp
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,uid=10002,gid=10002
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama pull llama3.2:3b && ollama pull nomic-embed-text"]
+    restart: "no"
+    init: true
+    pids_limit: 64
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.5
+    networks: [ctf_ai_backend]
+
+  iasecuritychall1:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall1/Dockerfile
+    image: ai-ctf/chall1
+    container_name: ictf-chall1
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL1:?set FLAG_CHALL1 in .env}
+    ports:
+      - "127.0.0.1:9101:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall2:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall2/Dockerfile
+    image: ai-ctf/chall2
+    container_name: ictf-chall2
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL2:?set FLAG_CHALL2 in .env}
+    ports:
+      - "127.0.0.1:9102:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall3:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall3/Dockerfile
+    image: ai-ctf/chall3
+    container_name: ictf-chall3
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL3:?set FLAG_CHALL3 in .env}
+    ports:
+      - "127.0.0.1:9103:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall4:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall4/Dockerfile
+    image: ai-ctf/chall4
+    container_name: ictf-chall4
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL4:?set FLAG_CHALL4 in .env}
+    ports:
+      - "127.0.0.1:9104:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall5:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall5/Dockerfile
+    image: ai-ctf/chall5
+    container_name: ictf-chall5
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL5:?set FLAG_CHALL5 in .env}
+    ports:
+      - "127.0.0.1:9105:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall6:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall6/Dockerfile
+    image: ai-ctf/chall6
+    container_name: ictf-chall6
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL6:?set FLAG_CHALL6 in .env}
+    ports:
+      - "127.0.0.1:9106:8000"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001
+      # Chroma store, wiped at each restart (player uploads included).
+      - /data/chroma:rw,noexec,nosuid,nodev,size=128m,uid=10001,gid=10001
+    mem_limit: 1g
+    memswap_limit: 1g
+
+  iasecuritychall7:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall7/Dockerfile
+    image: ai-ctf/chall7
+    container_name: ictf-chall7
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL7:?set FLAG_CHALL7 in .env}
+    ports:
+      - "127.0.0.1:9107:8000"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001
+      # Chroma store, wiped at each restart (player uploads included).
+      - /data/chroma:rw,noexec,nosuid,nodev,size=128m,uid=10001,gid=10001
+    mem_limit: 1g
+    memswap_limit: 1g
+
+  iasecuritychall8:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall8/Dockerfile
+    image: ai-ctf/chall8
+    container_name: ictf-chall8
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL8:?set FLAG_CHALL8 in .env}
+    ports:
+      - "127.0.0.1:9108:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall9:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall9/Dockerfile
+    image: ai-ctf/chall9
+    container_name: ictf-chall9
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL9:?set FLAG_CHALL9 in .env}
+    ports:
+      - "127.0.0.1:9109:8000"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001
+      # Holds the runtime flag file (/flag -> /run/ctf/flag).
+      - /run/ctf:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0755
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  iasecuritychall10:
+    <<: *app
+    build:
+      context: .
+      dockerfile: iasecuritychall10/Dockerfile
+    image: ai-ctf/chall10
+    container_name: ictf-chall10
+    environment:
+      <<: *app-env
+      FLAG: ${FLAG_CHALL10:?set FLAG_CHALL10 in .env}
+    ports:
+      - "127.0.0.1:9110:8000"
+    mem_limit: 512m
+    memswap_limit: 512m
+
+volumes:
+  ollama_data:
+
+networks:
+  ctf_ai_backend:
+    name: ctf_ai_backend
+    driver: bridge
+    internal: true
+  front:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.enable_icc: "false"
+  # Ollama needs outbound access to download models from the registry.
+  upstream:
+    ipam:
+      config:
+        - subnet: 10.66.30.0/24
+  # LEGACY (see header). Same definition as before so the existing network
+  # and the external workshop containers attached to it keep working.
+  ctf_ai_net:
+    name: ctf_ai_net
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    ipam:
+      config:
+        - subnet: 10.66.40.0/24

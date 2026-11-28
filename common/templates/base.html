@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ — UNIALONE CTF</title>
+<link rel="stylesheet" href="/static/ctf.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="glitch">UNIALONE</span> CTF <span class="sep">//</span> <span class="dim">AI Security</span></div>
+  <div class="badges">
+    <span class="badge cat">__CATEGORY__</span>
+    <span class="badge diff __DIFF_CLASS__">__DIFFICULTY__</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="chall-head">
+    <h1 class="chall-title">__TITLE__</h1>
+    <p class="chall-desc">__SUBTITLE__</p>
+  </section>
+
+  <section class="chatbox">
+    <div class="chatbox-head"><span class="dot"></span> session <span class="dim">— ai chat, live</span></div>
+    <div id="chat" class="chatlog" aria-live="polite"></div>
+    <form id="f" class="inputbar" autocomplete="off">
+      <span class="prompt-sign">&gt;</span>
+      <input type="text" id="m" placeholder="Type your message...">
+      <button type="submit" id="send">Send</button>
+    </form>
+    <div class="flaghint">flag format : <code>UNIALONE&#123;...&#125;</code></div>
+  </section>
+
+  __EXTRA_HTML__
+
+  <footer class="foot">UNIALONE CTF — AI Security · local instance · no external services</footer>
+</main>
+
+<script src="/static/chat.js"></script>
+<script>
+__EXTRA_JS__
+</script>
+</body>
+</html>
